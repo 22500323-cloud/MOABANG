@@ -1,122 +1,71 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import BoardHeader from './components/BoardHeader';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+const DEFAULT_CATEGORIES = [
+  { categoryId: 1, name: '공지' },
+  { categoryId: 2, name: '공간 대여' },
+  { categoryId: 3, name: '행사/공연' },
+  { categoryId: 4, name: '학회/동아리' },
+  { categoryId: 5, name: '분실물' },
+];
+
+export default function App() {
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [keyword, setKeyword] = useState('');
+
+  useEffect(() => {
+    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+    fetch(`${apiBaseUrl}/api/categories`)
+        .then((res) => {
+          if (!res.ok) throw new Error('카테고리 조회 실패');
+          return res.json();
+        })
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) {
+            setCategories(data);
+          }
+        })
+        .catch(() => {
+          // 배포 환경 등 로컬 백엔드 미연결 시 기본 카테고리 유지
+        });
+  }, []);
+
+  const selectedCategoryName =
+      categories.find((c) => c.categoryId === selectedCategoryId)?.name || '전체';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      <div className="app-container">
+        <BoardHeader
+            categories={categories}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategory={setSelectedCategoryId}
+            keyword={keyword}
+            onSearch={setKeyword}
+        />
 
-      <div className="ticks"></div>
+        <main className="board-content">
+          <div className="filter-status">
+          <span>
+            현재 카테고리: <strong>{selectedCategoryName}</strong>
+          </span>
+            {keyword && (
+                <span className="keyword-tag">
+              검색어: <strong>"{keyword}"</strong>
+            </span>
+            )}
+          </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          <div className="placeholder-box">
+            <p>게시글 목록 영역 (팀원 구현 파트 연동 예정)</p>
+            <p className="sub-text">
+              선택된 필터 조건(categoryId: {selectedCategoryId ?? '전체'}, keyword:{' '}
+              {keyword || '없음'})이 이 영역으로 전달됩니다.
+            </p>
+          </div>
+        </main>
+      </div>
+  );
 }
-
-export default App
