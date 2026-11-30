@@ -40,13 +40,16 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping
-    public ResponseEntity<List<PostResponse>> getPosts() {
-        return ResponseEntity.ok(postService.getPosts());
-    }
+
 
     @GetMapping("/{id}")
     public ResponseEntity<PostResponse> getPost(@PathVariable Long id) {
         return ResponseEntity.ok(postService.getPost(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PostResponse>> getPosts(
+            @RequestParam(required = false) String keyword) {
+        return ResponseEntity.ok(postService.getPosts(keyword));
     }
 }

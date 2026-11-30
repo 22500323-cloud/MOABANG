@@ -51,4 +51,19 @@ public class PostService {
                 .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
         return new PostResponse(post);
     }
+
+    @Transactional(readOnly = true)
+    public List<PostResponse> getPosts(String keyword) {
+        List<Post> posts;
+
+        if (keyword == null || keyword.isBlank()) {
+            posts = postRepository.findAll();                       // 검색어 없으면 전체 목록
+        } else {
+            posts = postRepository.findByTitleContaining(keyword);  // 제목에 검색어가 포함된 글
+        }
+
+        return posts.stream()
+                .map(PostResponse::new)
+                .toList();
+    }
 }
