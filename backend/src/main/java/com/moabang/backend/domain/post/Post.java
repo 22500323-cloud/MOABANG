@@ -1,6 +1,8 @@
 
 package com.moabang.backend.domain.post;
 
+import com.moabang.backend.domain.category.Category;
+import com.moabang.backend.domain.user.User;
 import jakarta.persistence.*;
 import lombok.*;
 
