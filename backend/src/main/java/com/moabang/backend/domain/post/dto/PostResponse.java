@@ -12,11 +12,15 @@ public class PostResponse {
     private final String title;
     private final String content;
     private final LocalDateTime createdAt;
+    private final Long categoryId;
 
     public PostResponse(Post post) {
         this.id = post.getId();
         this.title = post.getTitle();
         this.content = post.getContent();
         this.createdAt = post.getCreatedAt();
+        this.categoryId = post.getCategory() != null
+                ? post.getCategory().getCategoryId()
+                : null;
     }
 }
