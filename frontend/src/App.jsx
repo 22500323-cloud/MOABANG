@@ -2,49 +2,37 @@
 import { useEffect, useState } from 'react';
 import BoardHeader from './components/BoardHeader';
 import PostList from './components/PostList';
-import PostDetail from './components/PostDetail';
 import PostForm from './components/PostForm';
+import PostDetail from './components/PostDetail';
+import { mockPosts } from './mock/posts';
 import './App.css';
 
-const DEFAULT_CATEGORIES = [
-  { categoryId: 1, name: '공지' },
-  { categoryId: 2, name: '공간 대여' },
-  { categoryId: 3, name: '행사/공연' },
-  { categoryId: 4, name: '학회/동아리' },
-  { categoryId: 5, name: '분실물' },
-];
-
-export default function App() {
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
-  const [posts, setPosts] = useState([]);
+function App() {
+  const [categories, setCategories] = useState([]);
+  const [posts, setPosts] = useState(mockPosts);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [formMode, setFormMode] = useState(null);
   const [keyword, setKeyword] = useState('');
   const [selectedPostId, setSelectedPostId] = useState(null);
 
-  // 카테고리와 게시글 조회
+  // 카테고리 불러오기
   useEffect(() => {
-    fetch('/api/categories')
-      .then((res) => {
-        if (!res.ok) throw new Error('카테고리 조회 실패');
-        return res.json();
-      })
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setCategories(data);
-        }
-      })
-      .catch((error) => console.error(error));
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/categories');
 
-    fetch('/api/posts')
-      .then((res) => {
-        if (!res.ok) throw new Error('게시글 조회 실패');
-        return res.json();
-      })
-      .then((data) => {
-        setPosts(data);
-      })
-      .catch((error) => console.error(error));
+        if (!response.ok) {
+          throw new Error('카테고리를 불러오지 못했습니다.');
+        }
+
+        const data = await response.json();
+        setCategories(data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchCategories();
   }, []);
 
   // 카테고리 선택
@@ -60,69 +48,88 @@ export default function App() {
   };
 
   // 게시글 등록
-  const handleCreatePost = async (data) => {
+  const handleCreatePost = async (postData) => {
     try {
       const response = await fetch('/api/posts', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(postData),
       });
 
       if (!response.ok) {
         throw new Error('게시글 등록에 실패했습니다.');
       }
 
-      alert('게시글이 등록되었습니다!');
+      const newPostId = await response.json();
+
+      const newPost = {
+        id: newPostId,
+        ...postData,
+        createdAt: new Date().toISOString(),
+      };
+
+      setPosts((prev) => [newPost, ...prev]);
+      alert('게시글이 등록되었습니다.');
       setFormMode(null);
-
-      const listResponse = await fetch('/api/posts');
-
-      if (!listResponse.ok) {
-        throw new Error('게시글 목록 조회에 실패했습니다.');
-      }
-
-      const updatedPosts = await listResponse.json();
-      setPosts(updatedPosts);
     } catch (error) {
       alert(error.message);
     }
   };
 
   // 게시글 수정
-  const handleUpdatePost = async (data) => {
+  const handleUpdatePost = async (postData) => {
     try {
       const response = await fetch(`/api/posts/${selectedPostId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(postData),
       });
 
       if (!response.ok) {
         throw new Error('게시글 수정에 실패했습니다.');
       }
 
-      const listResponse = await fetch('/api/posts');
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === selectedPostId
+            ? { ...post, ...postData }
+            : post
+        )
+      );
 
-      if (!listResponse.ok) {
-        throw new Error('게시글 목록 조회에 실패했습니다.');
-      }
-
-      const updatedPosts = await listResponse.json();
-      setPosts(updatedPosts);
+      alert('게시글이 수정되었습니다.');
       setFormMode(null);
-
-      alert('게시글이 수정되었습니다!');
     } catch (error) {
       alert(error.message);
     }
   };
 
-  const selectedCategoryName =
-    categories.find((c) => c.categoryId === selectedCategoryId)?.name || '전체';
+  // 게시글 삭제
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm('정말 게시글을 삭제하시겠습니까?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/posts/${postId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('게시글 삭제에 실패했습니다.');
+      }
+
+      setPosts((prev) => prev.filter((post) => post.id !== postId));
+      setSelectedPostId(null);
+      alert('게시글이 삭제되었습니다.');
+    } catch (error) {
+      alert(error.message);
+    }
+  };
 
   const selectedPost = posts.find(
     (post) => post.id === selectedPostId
@@ -139,37 +146,42 @@ export default function App() {
       />
 
       <main className="board-content">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedPostId(null);
-            setFormMode('create');
-          }}
-        >
-          게시글 등록
-        </button>
-
-        <div className="filter-status">
-          <span>
-            현재 카테고리: <strong>{selectedCategoryName}</strong>
-          </span>
-
-          {keyword && (
-            <span className="keyword-tag">
-              검색어: <strong>"{keyword}"</strong>
-            </span>
+        <div className="board-top">
+          {!formMode && !selectedPostId && (
+            <button
+              type="button"
+              className="post-create-button"
+              onClick={() => setFormMode('create')}
+            >
+              게시글 등록
+            </button>
           )}
         </div>
 
-        {formMode ? (
+        {formMode && (
           <PostForm
             post={formMode === 'edit' ? selectedPost : null}
+            categories={categories}
             onSubmit={
-              formMode === 'edit' ? handleUpdatePost : handleCreatePost
+              formMode === 'edit'
+                ? handleUpdatePost
+                : handleCreatePost
             }
             onCancel={() => setFormMode(null)}
           />
-        ) : selectedPostId === null ? (
+        )}
+
+        {!formMode && selectedPostId && (
+          <PostDetail
+            post={selectedPost}
+            categories={categories}
+            onBack={() => setSelectedPostId(null)}
+            onEdit={() => setFormMode('edit')}
+            onDelete={handleDeletePost}
+          />
+        )}
+
+        {!formMode && !selectedPostId && (
           <PostList
             posts={posts}
             categories={categories}
@@ -177,17 +189,10 @@ export default function App() {
             keyword={keyword}
             onSelectPost={setSelectedPostId}
           />
-        ) : selectedPost ? (
-          <PostDetail
-            post={selectedPost}
-            categories={categories}
-            onBack={() => setSelectedPostId(null)}
-            onEdit={() => setFormMode('edit')}
-          />
-        ) : (
-          <p>게시글을 찾을 수 없습니다.</p>
         )}
       </main>
     </div>
   );
 }
+
+export default App;

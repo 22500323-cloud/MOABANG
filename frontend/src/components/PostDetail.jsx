@@ -2,7 +2,7 @@ import { formatDate } from './PostList';
 import './Post.css';
 
 // 게시글 상세 화면
-export default function PostDetail({ post, categories, onBack, onEdit }) {
+export default function PostDetail({ post, categories, onBack, onEdit, onDelete }) {
   if (!post) {
     return (
       <div className="placeholder-box">
@@ -34,9 +34,15 @@ export default function PostDetail({ post, categories, onBack, onEdit }) {
 
       <p className="post-detail-content">{post.content}</p>
 
-      <button type="button" onClick={onEdit}>
-        게시글 수정
-      </button>
+      <div className="post-detail-actions">
+        <button type="button" onClick={onEdit}>
+          게시글 수정
+        </button>
+
+        <button type="button" onClick={() => onDelete(post.id)}>
+          게시글 삭제
+        </button>
+      </div>
     </article>
   );
 }
