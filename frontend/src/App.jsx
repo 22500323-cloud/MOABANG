@@ -4,6 +4,7 @@ import PostList from './components/PostList';
 import PostDetail from './components/PostDetail';
 import { mockPosts } from './mock/posts';
 import './App.css';
+import PostForm from './components/PostForm';
 
 const DEFAULT_CATEGORIES = [
   { categoryId: 1, name: '공지' },
@@ -16,6 +17,7 @@ const DEFAULT_CATEGORIES = [
 export default function App() {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [formMode, setFormMode] = useState(null); // 'create' 또는 'edit'
   const [keyword, setKeyword] = useState('');
   const [selectedPostId, setSelectedPostId] = useState(null); // null이면 목록, 값이 있으면 상세 화면
 
@@ -47,6 +49,30 @@ export default function App() {
         });
   }, []);
 
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
+  const handleCreatePost = async (data) => {
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/posts`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error('게시글 등록에 실패했습니다.');
+      }
+
+      alert('게시글이 등록되었습니다!');
+      setFormMode(null);
+      window.location.reload();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
   const selectedCategoryName =
       categories.find((c) => c.categoryId === selectedCategoryId)?.name || '전체';
 
@@ -61,6 +87,15 @@ export default function App() {
         />
 
         <main className="board-content">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPostId(null);
+              setFormMode('create');
+            }}
+          >
+            게시글 등록
+          </button>
           <div className="filter-status">
           <span>
             현재 카테고리: <strong>{selectedCategoryName}</strong>
@@ -72,21 +107,29 @@ export default function App() {
             )}
           </div>
 
-          {selectedPostId === null ? (
-              <PostList
-                  posts={mockPosts}
-                  categories={categories}
-                  selectedCategoryId={selectedCategoryId}
-                  keyword={keyword}
-                  onSelectPost={setSelectedPostId}
-              />
-          ) : (
-              <PostDetail
-                  post={mockPosts.find((p) => p.id === selectedPostId)}
-                  categories={categories}
-                  onBack={() => setSelectedPostId(null)}
-              />
-          )}
+          {formMode ? (
+            <PostForm
+                post={formMode === 'edit'
+                    ? mockPosts.find((p) => p.id === selectedPostId)
+                    : null}
+                onSubmit={handleCreatePost}
+                onCancel={() => setFormMode(null)}
+            />
+        ) : selectedPostId === null ? (
+            <PostList
+                posts={mockPosts}
+                categories={categories}
+                selectedCategoryId={selectedCategoryId}
+                keyword={keyword}
+                onSelectPost={setSelectedPostId}
+            />
+        ) : (
+            <PostDetail
+                post={mockPosts.find((p) => p.id === selectedPostId)}
+                categories={categories}
+                onBack={() => setSelectedPostId(null)}
+            />
+        )}
         </main>
       </div>
   );
