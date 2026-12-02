@@ -1,4 +1,3 @@
-
 package com.moabang.backend.domain.post;
 
 import com.moabang.backend.domain.category.Category;
@@ -28,8 +27,13 @@ public class Post {
 
     private LocalDateTime createdAt;
 
-    public void update(String title, String content) {
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
+
+    public void update(String title, String content, Category category) {
         this.title = title;
         this.content = content;
+        this.category = category;
     }
 }

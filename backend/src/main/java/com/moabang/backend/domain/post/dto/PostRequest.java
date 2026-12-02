@@ -1,7 +1,7 @@
-
 package com.moabang.backend.domain.post.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,4 +18,7 @@ public class PostRequest {
 
     @NotBlank
     private String content;
+
+    @NotNull
+    private Long categoryId;
 }

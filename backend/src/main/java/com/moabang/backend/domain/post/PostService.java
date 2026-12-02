@@ -1,10 +1,14 @@
 package com.moabang.backend.domain.post;
 
+import com.moabang.backend.domain.category.Category;
+import com.moabang.backend.domain.category.CategoryRepository;
 import com.moabang.backend.domain.post.dto.PostRequest;
+import com.moabang.backend.domain.post.dto.PostResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.moabang.backend.domain.post.dto.PostResponse;
+
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -13,24 +17,35 @@ import java.util.List;
 public class PostService {
 
     private final PostRepository postRepository;
+    private final CategoryRepository categoryRepository;
 
+    // 게시글 등록
     public Long createPost(PostRequest request) {
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));
+
         Post post = Post.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
-                .createdAt(java.time.LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
+                .category(category)
                 .build();
 
         return postRepository.save(post).getId();
     }
 
+    // 게시글 수정
     public void updatePost(Long id, PostRequest request) {
         Post post = postRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
 
-        post.update(request.getTitle(), request.getContent());
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));
+
+        post.update(request.getTitle(), request.getContent(), category);
     }
 
+    // 게시글 삭제
     public void deletePost(Long id) {
         Post post = postRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
@@ -38,6 +53,7 @@ public class PostService {
         postRepository.delete(post);
     }
 
+    // 전체 게시글 조회
     @Transactional(readOnly = true)
     public List<PostResponse> getPosts() {
         return postRepository.findAll().stream()
@@ -45,21 +61,24 @@ public class PostService {
                 .toList();
     }
 
+    // 게시글 상세 조회
     @Transactional(readOnly = true)
     public PostResponse getPost(Long id) {
         Post post = postRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+
         return new PostResponse(post);
     }
 
+    // 제목 검색
     @Transactional(readOnly = true)
     public List<PostResponse> getPosts(String keyword) {
         List<Post> posts;
 
         if (keyword == null || keyword.isBlank()) {
-            posts = postRepository.findAll();                       // 검색어 없으면 전체 목록
+            posts = postRepository.findAll();
         } else {
-            posts = postRepository.findByTitleContaining(keyword);  // 제목에 검색어가 포함된 글
+            posts = postRepository.findByTitleContaining(keyword);
         }
 
         return posts.stream()
