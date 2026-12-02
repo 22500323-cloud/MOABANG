@@ -59,6 +59,12 @@ public class Post {
         this.content = content;
     }
 
+    public void update(String title, String content, Category category) {
+        this.title = title;
+        this.content = content;
+        this.category = category;
+    }
+
     public void update(Category category, String title, String content, String imagePath, LocalDateTime deadline) {
         this.category = category;
         this.title = title;
