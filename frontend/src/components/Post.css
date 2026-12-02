@@ -112,3 +112,184 @@
   overflow-wrap: anywhere;   /* ← 추가 */
   word-break: keep-all;      /* ← 추가 */
 }
+
+
+/* 게시글 등록 버튼 */
+.board-top button {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 10px;
+  background-color: #2864e8;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.board-top button:hover {
+  background-color: #174fc7;
+}
+
+
+/* 게시글 상세 화면 버튼 영역 */
+.post-detail .post-detail-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.post-detail .post-detail-actions button {
+  padding: 10px 22px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+/* 수정 버튼 */
+.post-detail .post-detail-actions button:first-child {
+  background-color: #2864e8;
+  color: white;
+}
+
+.post-detail .post-detail-actions button:first-child:hover {
+  background-color: #174fc7;
+}
+
+/* 삭제 버튼 */
+.post-detail .post-detail-actions button:last-child {
+  background-color: #f1f3f5;
+  color: #555;
+}
+
+.post-detail .post-detail-actions button:last-child:hover {
+  background-color: #e2e6ea;
+}
+
+.board-top button.post-create-button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  border-radius: 10px;
+  background-color: #2864e8;
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-top button.post-create-button:hover {
+  background-color: #174fc7;
+}
+
+
+/* 게시글 등록 및 수정 폼 */
+.post-form {
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 32px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.post-form h2 {
+  margin-bottom: 28px;
+  color: #0f172a;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.post-form label {
+  display: block;
+  margin: 20px 0 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.post-form select,
+.post-form input,
+.post-form textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #1e293b;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.post-form select:focus,
+.post-form input:focus,
+.post-form textarea:focus {
+  border-color: #2864e8;
+  box-shadow: 0 0 0 3px rgba(40, 100, 232, 0.12);
+  background: #ffffff;
+}
+
+.post-form textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.post-form input::placeholder,
+.post-form textarea::placeholder {
+  color: #94a3b8;
+}
+
+.post-form .form-error {
+  margin-top: 12px;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.post-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.post-form .form-actions button {
+  padding: 11px 24px;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+/* 취소 버튼 */
+.post-form .form-actions button:first-child {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.post-form .form-actions button:first-child:hover {
+  background: #e2e8f0;
+}
+
+/* 등록 및 수정 버튼 */
+.post-form .form-actions button:last-child {
+  background: #2864e8;
+  color: #ffffff;
+}
+
+.post-form .form-actions button:last-child:hover {
+  background: #174fc7;
+}

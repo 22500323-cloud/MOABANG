@@ -1,93 +1,198 @@
+
 import { useEffect, useState } from 'react';
 import BoardHeader from './components/BoardHeader';
 import PostList from './components/PostList';
+import PostForm from './components/PostForm';
 import PostDetail from './components/PostDetail';
 import { mockPosts } from './mock/posts';
 import './App.css';
 
-const DEFAULT_CATEGORIES = [
-  { categoryId: 1, name: '공지' },
-  { categoryId: 2, name: '공간 대여' },
-  { categoryId: 3, name: '행사/공연' },
-  { categoryId: 4, name: '학회/동아리' },
-  { categoryId: 5, name: '분실물' },
-];
-
-export default function App() {
-  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+function App() {
+  const [categories, setCategories] = useState([]);
+  const [posts, setPosts] = useState(mockPosts);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [formMode, setFormMode] = useState(null);
   const [keyword, setKeyword] = useState('');
-  const [selectedPostId, setSelectedPostId] = useState(null); // null이면 목록, 값이 있으면 상세 화면
+  const [selectedPostId, setSelectedPostId] = useState(null);
 
-  // 카테고리나 검색어를 바꾸면 목록 화면으로 돌아간다
+  // 카테고리 불러오기
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/categories');
+
+        if (!response.ok) {
+          throw new Error('카테고리를 불러오지 못했습니다.');
+        }
+
+        const data = await response.json();
+        setCategories(data);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  // 카테고리 선택
   const handleSelectCategory = (categoryId) => {
     setSelectedCategoryId(categoryId);
     setSelectedPostId(null);
   };
+
+  // 검색
   const handleSearch = (value) => {
     setKeyword(value);
     setSelectedPostId(null);
   };
 
-  useEffect(() => {
-    const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+  // 게시글 등록
+  const handleCreatePost = async (postData) => {
+    try {
+      const response = await fetch('/api/posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(postData),
+      });
 
-    fetch(`${apiBaseUrl}/api/categories`)
-        .then((res) => {
-          if (!res.ok) throw new Error('카테고리 조회 실패');
-          return res.json();
-        })
-        .then((data) => {
-          if (Array.isArray(data) && data.length > 0) {
-            setCategories(data);
-          }
-        })
-        .catch(() => {
-          // 배포 환경 등 로컬 백엔드 미연결 시 기본 카테고리 유지
-        });
-  }, []);
+      if (!response.ok) {
+        throw new Error('게시글 등록에 실패했습니다.');
+      }
 
-  const selectedCategoryName =
-      categories.find((c) => c.categoryId === selectedCategoryId)?.name || '전체';
+      const newPostId = await response.json();
+
+      const newPost = {
+        id: newPostId,
+        ...postData,
+        createdAt: new Date().toISOString(),
+      };
+
+      setPosts((prev) => [newPost, ...prev]);
+      alert('게시글이 등록되었습니다.');
+      setFormMode(null);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // 게시글 수정
+  const handleUpdatePost = async (postData) => {
+    try {
+      const response = await fetch(`/api/posts/${selectedPostId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(postData),
+      });
+
+      if (!response.ok) {
+        throw new Error('게시글 수정에 실패했습니다.');
+      }
+
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === selectedPostId
+            ? { ...post, ...postData }
+            : post
+        )
+      );
+
+      alert('게시글이 수정되었습니다.');
+      setFormMode(null);
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // 게시글 삭제
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm('정말 게시글을 삭제하시겠습니까?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/posts/${postId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('게시글 삭제에 실패했습니다.');
+      }
+
+      setPosts((prev) => prev.filter((post) => post.id !== postId));
+      setSelectedPostId(null);
+      alert('게시글이 삭제되었습니다.');
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const selectedPost = posts.find(
+    (post) => post.id === selectedPostId
+  );
 
   return (
-      <div className="app-container">
-        <BoardHeader
+    <div className="app-container">
+      <BoardHeader
+        categories={categories}
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={handleSelectCategory}
+        keyword={keyword}
+        onSearch={handleSearch}
+      />
+
+      <main className="board-content">
+        <div className="board-top">
+          {!formMode && !selectedPostId && (
+            <button
+              type="button"
+              className="post-create-button"
+              onClick={() => setFormMode('create')}
+            >
+              게시글 등록
+            </button>
+          )}
+        </div>
+
+        {formMode && (
+          <PostForm
+            post={formMode === 'edit' ? selectedPost : null}
+            categories={categories}
+            onSubmit={
+              formMode === 'edit'
+                ? handleUpdatePost
+                : handleCreatePost
+            }
+            onCancel={() => setFormMode(null)}
+          />
+        )}
+
+        {!formMode && selectedPostId && (
+          <PostDetail
+            post={selectedPost}
+            categories={categories}
+            onBack={() => setSelectedPostId(null)}
+            onEdit={() => setFormMode('edit')}
+            onDelete={handleDeletePost}
+          />
+        )}
+
+        {!formMode && !selectedPostId && (
+          <PostList
+            posts={posts}
             categories={categories}
             selectedCategoryId={selectedCategoryId}
-            onSelectCategory={handleSelectCategory}
             keyword={keyword}
-            onSearch={handleSearch}
-        />
-
-        <main className="board-content">
-          <div className="filter-status">
-          <span>
-            현재 카테고리: <strong>{selectedCategoryName}</strong>
-          </span>
-            {keyword && (
-                <span className="keyword-tag">
-              검색어: <strong>"{keyword}"</strong>
-            </span>
-            )}
-          </div>
-
-          {selectedPostId === null ? (
-              <PostList
-                  posts={mockPosts}
-                  categories={categories}
-                  selectedCategoryId={selectedCategoryId}
-                  keyword={keyword}
-                  onSelectPost={setSelectedPostId}
-              />
-          ) : (
-              <PostDetail
-                  post={mockPosts.find((p) => p.id === selectedPostId)}
-                  categories={categories}
-                  onBack={() => setSelectedPostId(null)}
-              />
-          )}
-        </main>
-      </div>
+            onSelectPost={setSelectedPostId}
+          />
+        )}
+      </main>
+    </div>
   );
 }
+
+export default App;
