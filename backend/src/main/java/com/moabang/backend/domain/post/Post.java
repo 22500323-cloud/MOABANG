@@ -1,3 +1,4 @@
+
 package com.moabang.backend.domain.post;
 
 import com.moabang.backend.domain.category.Category;
@@ -27,13 +28,33 @@ public class Post {
 
     private LocalDateTime createdAt;
 
+    private LocalDateTime deadline;
+
+    @Builder.Default
+    private boolean status = false;
+
+    private String imagePath;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
     private Category category;
 
-    public void update(String title, String content, Category category) {
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
+
+    public void update(String title, String content, Category category,
+                       LocalDateTime deadline) {
         this.title = title;
         this.content = content;
         this.category = category;
+        this.deadline = deadline;
     }
 }
