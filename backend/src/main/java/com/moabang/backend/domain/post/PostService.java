@@ -98,7 +98,7 @@ public class PostService {
         List<Post> posts = postRepository.search(
                 request.getCategoryId(), keyword,
                 createdFrom, deadlineFrom, deadlineTo,
-                Sort.by(Sort.Order.desc("createdAt"))
+                toSort(request.getSort())
         );
         return posts.stream()
                 .map(PostResponse::new)
@@ -118,4 +118,12 @@ public class PostService {
         return from != null && to != null && !from.isBefore(to);
 
     }
+
+    private Sort toSort(String sort){
+        if("deadline".equalsIgnoreCase(sort)){
+            return Sort.by(Sort.Order.asc("deadline").nullsLast(),Sort.Order.desc("id"));
+        }
+        return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    }
+
 }

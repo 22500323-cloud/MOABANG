@@ -23,4 +23,6 @@ public class PostSearchRequest {
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate deadlineTo;
+
+    private String sort = "latest";
 }
