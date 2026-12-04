@@ -2,8 +2,10 @@ package com.moabang.backend.domain.post;
 
 import com.moabang.backend.domain.post.dto.PostRequest;
 import com.moabang.backend.domain.post.dto.PostResponse;
+import com.moabang.backend.domain.post.dto.PostSearchRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -49,7 +51,7 @@ public class PostController {
 
     @GetMapping
     public ResponseEntity<List<PostResponse>> getPosts(
-            @RequestParam(required = false) String keyword) {
-        return ResponseEntity.ok(postService.getPosts(keyword));
+            @ParameterObject @ModelAttribute PostSearchRequest request) {
+        return ResponseEntity.ok(postService.getPosts(request));
     }
 }

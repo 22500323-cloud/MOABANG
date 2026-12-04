@@ -4,6 +4,7 @@ import com.moabang.backend.domain.post.Post;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Getter
 public class PostResponse {
@@ -13,8 +14,11 @@ public class PostResponse {
     private final String content;
     private final LocalDateTime createdAt;
     private final Long categoryId;
+    private final String categoryName;
+    private final String authorName;
     private final LocalDateTime deadline;
     private final boolean status;
+    private final boolean expired;
     private final String imagePath;
 
     public PostResponse(Post post) {
@@ -25,8 +29,17 @@ public class PostResponse {
         this.categoryId = post.getCategory() != null
                 ? post.getCategory().getCategoryId()
                 : null;
+        this.categoryName = post.getCategory() != null
+                ? post.getCategory().getName()
+                : null;
+        this.authorName = post.getUser() != null
+                ? post.getUser().getName()
+                : null;
         this.deadline = post.getDeadline();
         this.status = post.getStatus();
+        this.expired = this.status ||(this.deadline!= null
+                && this.deadline.isBefore(LocalDateTime.now(ZoneId.of("Asia/Seoul"))));
+
         this.imagePath = post.getImagePath();
     }
 }
