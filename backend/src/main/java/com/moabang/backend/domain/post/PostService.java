@@ -10,6 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.moabang.backend.global.exception.CustomException;
 import com.moabang.backend.global.exception.ErrorCode;
 
+import com.moabang.backend.domain.post.dto.PostSearchRequest;
+import org.springframework.data.domain.Sort;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import java.util.List;
 
 @Service
@@ -76,19 +82,40 @@ public class PostService {
         return new PostResponse(post);
     }
 
-    // 제목 검색
     @Transactional(readOnly = true)
-    public List<PostResponse> getPosts(String keyword) {
-        List<Post> posts;
+    public List<PostResponse> getPosts(PostSearchRequest request) {
+        LocalDateTime createdFrom = startOfDay(request.getCreatedForm());
+        LocalDateTime deadlineFrom = startOfDay(request.getDeadlineForm());
+        LocalDateTime deadlineTo = startOfNextDay(request.getDeadlineTo());
 
-        if (keyword == null || keyword.isBlank()) {
-            posts = postRepository.findAll();
-        } else {
-            posts = postRepository.findByTitleContaining(keyword);
+        if (isReversed(deadlineFrom, deadlineTo)) {
+            throw new CustomException(ErrorCode.INVALID_INPUT);
         }
 
+        String keyword = (request.getKeyword()==null||request.getKeyword().isBlank())
+                ?null
+                :request.getKeyword().trim();
+        List<Post> posts = postRepository.search(
+                request.getCategoryId(), keyword,
+                createdFrom, deadlineFrom, deadlineTo,
+                Sort.by(Sort.Order.desc("createdAt"))
+        );
         return posts.stream()
                 .map(PostResponse::new)
                 .toList();
+
+    }
+
+    private LocalDateTime startOfDay(LocalDate date) {
+        return date == null ? null : date.atStartOfDay();
+    }
+
+    private LocalDateTime startOfNextDay(LocalDate date) {
+        return date == null ? null : date.plusDays(1).atStartOfDay();
+    }
+
+    private boolean isReversed(LocalDateTime from, LocalDateTime to) {
+        return from != null && to != null && !from.isBefore(to);
+
     }
 }
