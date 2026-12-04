@@ -2,14 +2,21 @@ package com.moabang.backend.domain.post;
 
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.time.LocalDateTime;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Post p SET p.status = true WHERE p.status = false AND p.deadline < :now")
+    int expireOverduePosts(@Param("now") LocalDateTime now);
 
     @Query("""
             SELECT p FROM Post p
