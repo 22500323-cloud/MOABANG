@@ -7,8 +7,9 @@ import com.moabang.backend.domain.post.dto.PostResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.moabang.backend.global.exception.CustomException;
+import com.moabang.backend.global.exception.ErrorCode;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -22,13 +23,13 @@ public class PostService {
     // 게시글 등록
     public Long createPost(PostRequest request) {
         Category category = categoryRepository.findById(request.getCategoryId())
-                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
         Post post = Post.builder()
                 .title(request.getTitle())
                 .content(request.getContent())
-                .createdAt(LocalDateTime.now())
                 .category(category)
+                .deadline(request.getDeadline())
                 .build();
 
         return postRepository.save(post).getId();
@@ -37,18 +38,23 @@ public class PostService {
     // 게시글 수정
     public void updatePost(Long id, PostRequest request) {
         Post post = postRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         Category category = categoryRepository.findById(request.getCategoryId())
-                .orElseThrow(() -> new IllegalArgumentException("카테고리를 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
-        post.update(request.getTitle(), request.getContent(), category);
+        post.update(
+                request.getTitle(),
+                request.getContent(),
+                category,
+                request.getDeadline()
+        );
     }
 
     // 게시글 삭제
     public void deletePost(Long id) {
         Post post = postRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         postRepository.delete(post);
     }
@@ -65,7 +71,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public PostResponse getPost(Long id) {
         Post post = postRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         return new PostResponse(post);
     }

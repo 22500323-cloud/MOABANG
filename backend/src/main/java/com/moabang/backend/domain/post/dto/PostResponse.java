@@ -13,6 +13,9 @@ public class PostResponse {
     private final String content;
     private final LocalDateTime createdAt;
     private final Long categoryId;
+    private final LocalDateTime deadline;
+    private final boolean status;
+    private final String imagePath;
 
     public PostResponse(Post post) {
         this.id = post.getId();
@@ -22,5 +25,8 @@ public class PostResponse {
         this.categoryId = post.getCategory() != null
                 ? post.getCategory().getCategoryId()
                 : null;
+        this.deadline = post.getDeadline();
+        this.status = post.getStatus();
+        this.imagePath = post.getImagePath();
     }
 }

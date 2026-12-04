@@ -7,13 +7,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @NoArgsConstructor
 public class PostRequest {
 
     @NotBlank
-    @Size(max = 120)
+    @Size(max = 100)
     private String title;
 
     @NotBlank
@@ -21,4 +23,6 @@ public class PostRequest {
 
     @NotNull
     private Long categoryId;
+
+    private LocalDateTime deadline;
 }
