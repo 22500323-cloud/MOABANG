@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 public class PostRequest {
 
     @NotBlank
-    @Size(max = 120)
+    @Size(max = 100)
     private String title;
 
     @NotBlank
