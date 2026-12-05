@@ -25,4 +25,6 @@ public class PostRequest {
     private Long categoryId;
 
     private LocalDateTime deadline;
+
+    private String imagePath;
 }

@@ -4,11 +4,11 @@ import com.moabang.backend.domain.category.Category;
 import com.moabang.backend.domain.category.CategoryRepository;
 import com.moabang.backend.domain.post.dto.PostRequest;
 import com.moabang.backend.domain.post.dto.PostResponse;
+import com.moabang.backend.global.exception.CustomException;
+import com.moabang.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.moabang.backend.global.exception.CustomException;
-import com.moabang.backend.global.exception.ErrorCode;
 
 import com.moabang.backend.domain.post.dto.PostSearchRequest;
 import org.springframework.data.domain.Sort;
@@ -35,6 +35,7 @@ public class PostService {
                 .title(request.getTitle())
                 .content(request.getContent())
                 .category(category)
+                .imagePath(request.getImagePath())
                 .deadline(request.getDeadline())
                 .build();
 
@@ -50,9 +51,10 @@ public class PostService {
                 .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
         post.update(
+                category,
                 request.getTitle(),
                 request.getContent(),
-                category,
+                request.getImagePath(),
                 request.getDeadline()
         );
     }

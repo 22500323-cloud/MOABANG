@@ -33,7 +33,7 @@ public class Post {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Column(length = 255)
+    @Column(length = 1000)
     private String imagePath;
 
     private LocalDateTime deadline;
