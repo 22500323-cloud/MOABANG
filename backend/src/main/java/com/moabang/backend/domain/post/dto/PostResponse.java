@@ -26,7 +26,7 @@ public class PostResponse {
                 ? post.getCategory().getCategoryId()
                 : null;
         this.deadline = post.getDeadline();
-        this.status = post.isStatus();
+        this.status = post.getStatus();
         this.imagePath = post.getImagePath();
     }
 }
