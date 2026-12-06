@@ -37,7 +37,7 @@ export default function BoardHeader({
           <input
             type="text"
             className="search-input"
-            placeholder="제목, 내용, 작성자로 게시글 검색..."
+            placeholder="제목으로 게시글 검색..."
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
           />

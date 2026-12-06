@@ -8,6 +8,7 @@ import { getPosts, createPost, updatePost, deletePost } from "./api/postApi";
 import "./App.css";
 import AuthForm from "./components/AuthForm";
 import { TOKEN_KEY, USER_KEY, getErrorMessage } from "./api/client";
+import "./components/PostStatus.css";
 
 // 새로고침해도 로그인 유지: localStorage에 저장된 사용자 정보 읽기
 const loadSavedUser = () => {
@@ -25,6 +26,7 @@ function App() {
   const [error, setError] = useState(""); // 불러오기 실패 메시지
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [keyword, setKeyword] = useState("");
+  const [sort, setSort] = useState("latest"); // 'latest' | 'deadline'
   const [formMode, setFormMode] = useState(null);
   const [selectedPostId, setSelectedPostId] = useState(null);
   const [user, setUser] = useState(loadSavedUser); // 로그인한 사용자 (없으면 null)
@@ -77,14 +79,21 @@ function App() {
     setLoading(true);
     setError("");
     try {
-      const data = await getPosts({ categoryId: selectedCategoryId, keyword });
+      const data = await getPosts(
+        {
+          categoryId: selectedCategoryId,
+          keyword,
+          sort,
+        },
+        [selectedCategoryId, keyword, sort],
+      );
       setPosts(data);
     } catch (err) {
       setError(getErrorMessage(err, "게시글을 불러오지 못했습니다."));
     } finally {
       setLoading(false);
     }
-  }, [selectedCategoryId, keyword]);
+  }, [selectedCategoryId, keyword,sort]);
 
   // 카테고리나 검색어가 바뀔 때마다 다시 불러오기
   useEffect(() => {
@@ -196,6 +205,18 @@ function App() {
         ) : (
           <>
             <div className="board-top">
+              {!formMode && !selectedPostId && (
+                <select
+                  className="sort-select"
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  aria-label="정렬 기준"
+                >
+                  <option value="latest">최신순</option>
+                  <option value="deadline">마감 임박순</option>
+                </select>
+              )}
+
               {user && !formMode && !selectedPostId && (
                 <button
                   type="button"
@@ -222,8 +243,9 @@ function App() {
               <PostDetail
                 post={selectedPost}
                 categories={categories}
+                canEdit={Boolean(user)}
                 onBack={() => setSelectedPostId(null)}
-                onEdit={() => setFormMode("edit")}
+                onEdit={() => setFormMode('edit')}
                 onDelete={handleDeletePost}
               />
             )}

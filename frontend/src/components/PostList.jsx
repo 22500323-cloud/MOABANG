@@ -19,14 +19,30 @@ export default function PostList({ posts, categories, onSelectPost }) {
   return (
     <ul className="post-list">
       {posts.map((post) => (
-        <li key={post.id}>
-          <button type="button" className="post-card" onClick={() => onSelectPost(post.id)}>
-            {getCategoryName(post) && (
-              <span className="post-badge">{getCategoryName(post)}</span>
-            )}
+                <li key={post.id}>
+          <button
+            type="button"
+            className={`post-card ${post.expired ? 'expired' : ''}`}
+            onClick={() => onSelectPost(post.id)}
+          >
+            <div className="post-card-top">
+              {getCategoryName(post) && (
+                <span className="post-badge">{getCategoryName(post)}</span>
+              )}
+              {post.expired && <span className="post-badge expired">마감</span>}
+            </div>
+
             <h3 className="post-card-title">{post.title}</h3>
             <p className="post-card-preview">{post.content}</p>
-            <span className="post-meta">{formatDate(post.createdAt)}</span>
+
+            <div className="post-meta-row">
+              <span className="post-meta">작성 {formatDate(post.createdAt)}</span>
+              {post.deadline && (
+                <span className={`post-deadline ${post.expired ? 'expired' : ''}`}>
+                  마감 {formatDate(post.deadline)}
+                </span>
+              )}
+            </div>
           </button>
         </li>
       ))}
