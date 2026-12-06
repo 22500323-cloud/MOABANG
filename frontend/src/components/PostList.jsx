@@ -2,17 +2,13 @@ import './Post.css';
 
 export const formatDate = (value) => (value ? value.slice(0, 10).replaceAll('-', '.') : '');
 
-// 게시글 목록 (메인 피드)
-// App.jsx의 BoardHeader에서 선택한 categoryId, keyword를 받아 필터링한다.
-export default function PostList({ posts, categories, selectedCategoryId, keyword, onSelectPost }) {
-  const categoryName = (id) => categories.find((c) => c.categoryId === id)?.name;
+// 게시글 목록: 서버가 검색·정렬해서 준 목록을 그대로 보여 준다.
+export default function PostList({ posts, categories, onSelectPost }) {
+  // 응답의 categoryName을 쓰고, 없으면 카테고리 목록에서 찾는다.
+  const getCategoryName = (post) =>
+    post.categoryName ?? categories.find((c) => c.categoryId === post.categoryId)?.name;
 
-  const filtered = posts
-    .filter((p) => selectedCategoryId === null || p.categoryId === selectedCategoryId)
-    .filter((p) => p.title.includes(keyword)) // 백엔드 findByTitleContaining과 같은 조건
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)); // 최신순
-
-  if (filtered.length === 0) {
+  if (posts.length === 0) {
     return (
       <div className="placeholder-box">
         <p>조건에 맞는 게시글이 없습니다.</p>
@@ -22,11 +18,11 @@ export default function PostList({ posts, categories, selectedCategoryId, keywor
 
   return (
     <ul className="post-list">
-      {filtered.map((post) => (
+      {posts.map((post) => (
         <li key={post.id}>
           <button type="button" className="post-card" onClick={() => onSelectPost(post.id)}>
-            {categoryName(post.categoryId) && (
-              <span className="post-badge">{categoryName(post.categoryId)}</span>
+            {getCategoryName(post) && (
+              <span className="post-badge">{getCategoryName(post)}</span>
             )}
             <h3 className="post-card-title">{post.title}</h3>
             <p className="post-card-preview">{post.content}</p>

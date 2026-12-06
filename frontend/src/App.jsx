@@ -1,39 +1,48 @@
-
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import BoardHeader from './components/BoardHeader';
 import PostList from './components/PostList';
 import PostForm from './components/PostForm';
 import PostDetail from './components/PostDetail';
-import { mockPosts } from './mock/posts';
+import { getCategories } from './api/categoryApi';
+import { getPosts, createPost, updatePost, deletePost } from './api/postApi';
+import { getErrorMessage } from './api/client';
 import './App.css';
 
 function App() {
   const [categories, setCategories] = useState([]);
-  const [posts, setPosts] = useState(mockPosts);
+  const [posts, setPosts] = useState([]);          // mockPosts 대신 빈 배열로 시작
+  const [loading, setLoading] = useState(false);   // 불러오는 중 여부
+  const [error, setError] = useState('');          // 불러오기 실패 메시지
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
-  const [formMode, setFormMode] = useState(null);
   const [keyword, setKeyword] = useState('');
+  const [formMode, setFormMode] = useState(null);
   const [selectedPostId, setSelectedPostId] = useState(null);
 
-  // 카테고리 불러오기
+  // 카테고리 불러오기 (처음 한 번)
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch('/api/categories');
-
-        if (!response.ok) {
-          throw new Error('카테고리를 불러오지 못했습니다.');
-        }
-
-        const data = await response.json();
-        setCategories(data);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-
-    fetchCategories();
+    getCategories()
+      .then(setCategories)
+      .catch((err) => console.error(err));
   }, []);
+
+  // 게시글 목록 불러오기 (서버에서 검색 조건으로 걸러서 받음)
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getPosts({ categoryId: selectedCategoryId, keyword });
+      setPosts(data);
+    } catch (err) {
+      setError(getErrorMessage(err, '게시글을 불러오지 못했습니다.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedCategoryId, keyword]);
+
+  // 카테고리나 검색어가 바뀔 때마다 다시 불러오기
+  useEffect(() => {
+    loadPosts();
+  }, [loadPosts]);
 
   // 카테고리 선택
   const handleSelectCategory = (categoryId) => {
@@ -50,61 +59,24 @@ function App() {
   // 게시글 등록
   const handleCreatePost = async (postData) => {
     try {
-      const response = await fetch('/api/posts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(postData),
-      });
-
-      if (!response.ok) {
-        throw new Error('게시글 등록에 실패했습니다.');
-      }
-
-      const newPostId = await response.json();
-
-      const newPost = {
-        id: newPostId,
-        ...postData,
-        createdAt: new Date().toISOString(),
-      };
-
-      setPosts((prev) => [newPost, ...prev]);
+      await createPost(postData);
       alert('게시글이 등록되었습니다.');
       setFormMode(null);
-    } catch (error) {
-      alert(error.message);
+      await loadPosts();          // 서버에서 목록 다시 불러오기
+    } catch (err) {
+      alert(getErrorMessage(err, '게시글 등록에 실패했습니다.'));
     }
   };
 
   // 게시글 수정
   const handleUpdatePost = async (postData) => {
     try {
-      const response = await fetch(`/api/posts/${selectedPostId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(postData),
-      });
-
-      if (!response.ok) {
-        throw new Error('게시글 수정에 실패했습니다.');
-      }
-
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === selectedPostId
-            ? { ...post, ...postData }
-            : post
-        )
-      );
-
+      await updatePost(selectedPostId, postData);
       alert('게시글이 수정되었습니다.');
       setFormMode(null);
-    } catch (error) {
-      alert(error.message);
+      await loadPosts();
+    } catch (err) {
+      alert(getErrorMessage(err, '게시글 수정에 실패했습니다.'));
     }
   };
 
@@ -113,27 +85,34 @@ function App() {
     if (!window.confirm('정말 게시글을 삭제하시겠습니까?')) {
       return;
     }
-
     try {
-      const response = await fetch(`/api/posts/${postId}`, {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('게시글 삭제에 실패했습니다.');
-      }
-
-      setPosts((prev) => prev.filter((post) => post.id !== postId));
-      setSelectedPostId(null);
+      await deletePost(postId);
       alert('게시글이 삭제되었습니다.');
-    } catch (error) {
-      alert(error.message);
+      setSelectedPostId(null);
+      await loadPosts();
+    } catch (err) {
+      alert(getErrorMessage(err, '게시글 삭제에 실패했습니다.'));
     }
   };
 
-  const selectedPost = posts.find(
-    (post) => post.id === selectedPostId
-  );
+  const selectedPost = posts.find((post) => post.id === selectedPostId);
+
+  // 목록 영역: 로딩 중 / 에러 / 목록
+  const renderList = () => {
+    if (loading) {
+      return <div className="placeholder-box"><p>게시글을 불러오는 중입니다…</p></div>;
+    }
+    if (error) {
+      return <div className="placeholder-box"><p>{error}</p></div>;
+    }
+    return (
+      <PostList
+        posts={posts}
+        categories={categories}
+        onSelectPost={setSelectedPostId}
+      />
+    );
+  };
 
   return (
     <div className="app-container">
@@ -162,11 +141,7 @@ function App() {
           <PostForm
             post={formMode === 'edit' ? selectedPost : null}
             categories={categories}
-            onSubmit={
-              formMode === 'edit'
-                ? handleUpdatePost
-                : handleCreatePost
-            }
+            onSubmit={formMode === 'edit' ? handleUpdatePost : handleCreatePost}
             onCancel={() => setFormMode(null)}
           />
         )}
@@ -181,15 +156,7 @@ function App() {
           />
         )}
 
-        {!formMode && !selectedPostId && (
-          <PostList
-            posts={posts}
-            categories={categories}
-            selectedCategoryId={selectedCategoryId}
-            keyword={keyword}
-            onSelectPost={setSelectedPostId}
-          />
-        )}
+        {!formMode && !selectedPostId && renderList()}
       </main>
     </div>
   );
