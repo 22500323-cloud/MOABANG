@@ -1,5 +1,6 @@
 package com.moabang.backend.domain.post;
-
+import java.time.ZoneId;
+import java.util.Comparator;
 import com.moabang.backend.domain.category.Category;
 import com.moabang.backend.domain.category.CategoryRepository;
 import com.moabang.backend.domain.post.dto.PostRequest;
@@ -102,6 +103,12 @@ public class PostService {
                 createdFrom, deadlineFrom, deadlineTo,
                 toSort(request.getSort())
         );
+        if ("deadline".equalsIgnoreCase(request.getSort())) {
+            LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+            posts = posts.stream()
+                    .sorted(deadlineOrder(now))
+                    .toList();
+        }
         return posts.stream()
                 .map(PostResponse::new)
                 .toList();
@@ -126,6 +133,22 @@ public class PostService {
             return Sort.by(Sort.Order.asc("deadline").nullsLast(),Sort.Order.desc("id"));
         }
         return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    }
+    private int deadlineGroup(Post post, LocalDateTime now) {
+        if (post.getDeadline() == null) return 1;
+        if (Boolean.TRUE.equals(post.getStatus()) || post.getDeadline().isBefore(now)) return 2;
+        return 0;
+    }
+
+    private Comparator<Post> deadlineOrder(LocalDateTime now) {
+        return (a, b) -> {
+            int groupA = deadlineGroup(a, now);
+            int groupB = deadlineGroup(b, now);
+            if (groupA != groupB) return Integer.compare(groupA, groupB);
+            if (groupA == 0) return a.getDeadline().compareTo(b.getDeadline());
+            if (groupA == 2) return b.getDeadline().compareTo(a.getDeadline());
+            return b.getCreatedAt().compareTo(a.getCreatedAt());
+        };
     }
 
 }

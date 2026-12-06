@@ -1,0 +1,64 @@
+/* 로그인·회원가입 폼: 게시글 폼(.post-form) 스타일을 재사용하고 폭만 좁힘 */
+.post-form.auth-form {
+  max-width: 420px;
+}
+
+.post-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-switch {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.auth-switch button {
+  margin-left: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #2864e8;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 헤더의 로그인 영역 */
+.auth-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-user {
+  font-size: 14px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.auth-btn {
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-btn:hover {
+  background: #f1f5f9;
+}
+
+.auth-btn.primary {
+  border-color: #2864e8;
+  background: #2864e8;
+  color: #ffffff;
+}
+
+.auth-btn.primary:hover {
+  background: #174fc7;
+}
