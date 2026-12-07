@@ -11,6 +11,11 @@ export const getPosts = async ({ categoryId, keyword, sort } = {}) => {
   return response.data;
 };
 
+export const getMyFeed = async () => {
+  const response = await client.get('/api/posts/feed');
+  return response.data;
+};
+
 export const getPost = async (id) => {
   const response = await client.get(`/api/posts/${id}`);
   return response.data;
