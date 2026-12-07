@@ -4,7 +4,13 @@ import PostList from "./components/PostList";
 import PostForm from "./components/PostForm";
 import PostDetail from "./components/PostDetail";
 import { getCategories } from "./api/categoryApi";
-import { getPosts, createPost, updatePost, deletePost } from "./api/postApi";
+import {
+  getPosts,
+  getMyFeed,
+  createPost,
+  updatePost,
+  deletePost,
+} from "./api/postApi";
 import {
   getMySubscriptions,
   subscribeCategory,
@@ -30,6 +36,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [isFeedMode, setIsFeedMode] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [sort, setSort] = useState("latest");
   const [formMode, setFormMode] = useState(null);
@@ -44,6 +51,7 @@ function App() {
     const handleForcedLogout = () => {
       setUser(null);
       setSubscribedCategoryIds([]);
+      setIsFeedMode(false);
     };
     window.addEventListener("auth:logout", handleForcedLogout);
     return () => window.removeEventListener("auth:logout", handleForcedLogout);
@@ -75,6 +83,7 @@ function App() {
     localStorage.removeItem(USER_KEY);
     setUser(null);
     setSubscribedCategoryIds([]);
+    setIsFeedMode(false);
     setFormMode(null);
   };
 
@@ -124,23 +133,28 @@ function App() {
     }
   };
 
-  // 게시글 목록 불러오기
+  // 게시글 목록 불러오기 (내 피드 모드 / 일반 목록 모드)
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await getPosts({
-        categoryId: selectedCategoryId,
-        keyword,
-        sort,
-      });
-      setPosts(data);
+      if (isFeedMode) {
+        const data = await getMyFeed();
+        setPosts(data);
+      } else {
+        const data = await getPosts({
+          categoryId: selectedCategoryId,
+          keyword,
+          sort,
+        });
+        setPosts(data);
+      }
     } catch (err) {
       setError(getErrorMessage(err, "게시글을 불러오지 못했습니다."));
     } finally {
       setLoading(false);
     }
-  }, [selectedCategoryId, keyword, sort]);
+  }, [isFeedMode, selectedCategoryId, keyword, sort]);
 
   useEffect(() => {
     loadPosts();
@@ -148,12 +162,27 @@ function App() {
 
   // 카테고리 선택
   const handleSelectCategory = (categoryId) => {
+    setIsFeedMode(false);
     setSelectedCategoryId(categoryId);
     setSelectedPostId(null);
   };
 
+  // 내 피드 탭 선택
+  const handleSelectFeed = () => {
+    if (!user) {
+      alert("로그인이 필요합니다.");
+      openAuth("login");
+      return;
+    }
+    setIsFeedMode(true);
+    setSelectedCategoryId(null);
+    setSelectedPostId(null);
+    setFormMode(null);
+  };
+
   // 검색
   const handleSearch = (value) => {
+    setIsFeedMode(false);
     setKeyword(value);
     setSelectedPostId(null);
   };
@@ -220,6 +249,16 @@ function App() {
           </div>
       );
     }
+    if (isFeedMode && subscribedCategoryIds.length === 0) {
+      return (
+          <div className="placeholder-box">
+            <p>아직 구독 중인 카테고리가 없습니다.</p>
+            <p className="sub-text">
+              관심 있는 카테고리를 선택해 구독 버튼을 눌러보세요!
+            </p>
+          </div>
+      );
+    }
     return (
         <PostList
             posts={posts}
@@ -235,6 +274,8 @@ function App() {
             categories={categories}
             selectedCategoryId={selectedCategoryId}
             onSelectCategory={handleSelectCategory}
+            isFeedMode={isFeedMode}
+            onSelectFeed={handleSelectFeed}
             keyword={keyword}
             onSearch={handleSearch}
             user={user}
@@ -258,17 +299,23 @@ function App() {
                 <div className="board-top">
                   {!formMode && !selectedPostId && (
                       <div className="board-top-left">
-                        <select
-                            className="sort-select"
-                            value={sort}
-                            onChange={(e) => setSort(e.target.value)}
-                            aria-label="정렬 기준"
-                        >
-                          <option value="latest">최신순</option>
-                          <option value="deadline">마감 임박순</option>
-                        </select>
+                        {isFeedMode ? (
+                            <span className="feed-badge">
+                      구독 중인 카테고리 {subscribedCategoryIds.length}개 · 최신순
+                    </span>
+                        ) : (
+                            <select
+                                className="sort-select"
+                                value={sort}
+                                onChange={(e) => setSort(e.target.value)}
+                                aria-label="정렬 기준"
+                            >
+                              <option value="latest">최신순</option>
+                              <option value="deadline">마감 임박순</option>
+                            </select>
+                        )}
 
-                        {selectedCategory && (
+                        {!isFeedMode && selectedCategory && (
                             <button
                                 type="button"
                                 className={`subscribe-btn ${
