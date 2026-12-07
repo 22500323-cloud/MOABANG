@@ -1,15 +1,16 @@
 package com.moabang.backend.domain.post;
 
-
+import com.moabang.backend.domain.category.Category;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
@@ -28,11 +29,13 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             AND (:deadlineFrom IS NULL OR p.deadline >= : deadlineFrom)
             AND (:deadlineTo IS NULL OR p.deadline < :deadlineTo)
             """)
+    List<Post> search(@Param("categoryId") Long categoryId,
+                      @Param("keyword") String keyword,
+                      @Param("createdFrom") LocalDateTime createdFrom,
+                      @Param("deadlineFrom") LocalDateTime deadlineFrom,
+                      @Param("deadlineTo") LocalDateTime deadlineTo,
+                      Sort sort);
 
-    List <Post> search(@Param("categoryId") Long categoryId,
-                       @Param("keyword") String keyword,
-                       @Param("createdFrom") LocalDateTime createdFrom,
-                       @Param("deadlineFrom") LocalDateTime deadlineFrom,
-                       @Param("deadlineTo") LocalDateTime deadlineTo,
-                       Sort sort);
+    @EntityGraph(attributePaths = {"category", "user"})
+    List<Post> findByCategoryInOrderByCreatedAtDescIdDesc(List<Category> categories);
 }
