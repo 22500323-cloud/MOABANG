@@ -173,3 +173,52 @@ body {
   font-size: 13px;
   color: #94a3b8;
 }
+
+.board-top-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.subscribe-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #2563eb;
+  background-color: #ffffff;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.subscribe-btn:hover:not(:disabled) {
+  background-color: #eff6ff;
+}
+
+.subscribe-btn.subscribed {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.subscribe-btn.subscribed:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.subscribe-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.feed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}

@@ -1,22 +1,25 @@
 package com.moabang.backend.domain.post;
-import java.time.ZoneId;
-import java.util.Comparator;
+
 import com.moabang.backend.domain.category.Category;
 import com.moabang.backend.domain.category.CategoryRepository;
 import com.moabang.backend.domain.post.dto.PostRequest;
 import com.moabang.backend.domain.post.dto.PostResponse;
+import com.moabang.backend.domain.post.dto.PostSearchRequest;
+import com.moabang.backend.domain.subscription.Subscription;
+import com.moabang.backend.domain.subscription.SubscriptionRepository;
+import com.moabang.backend.domain.user.User;
+import com.moabang.backend.domain.user.UserRepository;
 import com.moabang.backend.global.exception.CustomException;
 import com.moabang.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.moabang.backend.domain.post.dto.PostSearchRequest;
-import org.springframework.data.domain.Sort;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -26,6 +29,8 @@ public class PostService {
 
     private final PostRepository postRepository;
     private final CategoryRepository categoryRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final UserRepository userRepository;
 
     // 게시글 등록
     public Long createPost(PostRequest request) {
@@ -95,9 +100,9 @@ public class PostService {
             throw new CustomException(ErrorCode.INVALID_INPUT);
         }
 
-        String keyword = (request.getKeyword()==null||request.getKeyword().isBlank())
-                ?null
-                :request.getKeyword().trim();
+        String keyword = (request.getKeyword() == null || request.getKeyword().isBlank())
+                ? null
+                : request.getKeyword().trim();
         List<Post> posts = postRepository.search(
                 request.getCategoryId(), keyword,
                 createdFrom, deadlineFrom, deadlineTo,
@@ -112,7 +117,25 @@ public class PostService {
         return posts.stream()
                 .map(PostResponse::new)
                 .toList();
+    }
 
+    // 내 맞춤 피드 조회 (구독 중인 카테고리 게시글)
+    @Transactional(readOnly = true)
+    public List<PostResponse> getMyFeed(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        List<Category> subscribedCategories = subscriptionRepository.findAllByUser(user).stream()
+                .map(Subscription::getCategory)
+                .toList();
+
+        if (subscribedCategories.isEmpty()) {
+            return List.of();
+        }
+
+        return postRepository.findByCategoryInOrderByCreatedAtDescIdDesc(subscribedCategories).stream()
+                .map(PostResponse::new)
+                .toList();
     }
 
     private LocalDateTime startOfDay(LocalDate date) {
@@ -125,15 +148,15 @@ public class PostService {
 
     private boolean isReversed(LocalDateTime from, LocalDateTime to) {
         return from != null && to != null && !from.isBefore(to);
-
     }
 
-    private Sort toSort(String sort){
-        if("deadline".equalsIgnoreCase(sort)){
-            return Sort.by(Sort.Order.asc("deadline").nullsLast(),Sort.Order.desc("id"));
+    private Sort toSort(String sort) {
+        if ("deadline".equalsIgnoreCase(sort)) {
+            return Sort.by(Sort.Order.asc("deadline").nullsLast(), Sort.Order.desc("id"));
         }
         return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
     }
+
     private int deadlineGroup(Post post, LocalDateTime now) {
         if (post.getDeadline() == null) return 1;
         if (Boolean.TRUE.equals(post.getStatus()) || post.getDeadline().isBefore(now)) return 2;
@@ -150,5 +173,4 @@ public class PostService {
             return b.getCreatedAt().compareTo(a.getCreatedAt());
         };
     }
-
 }

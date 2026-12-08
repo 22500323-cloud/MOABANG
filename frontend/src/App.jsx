@@ -4,7 +4,18 @@ import PostList from "./components/PostList";
 import PostForm from "./components/PostForm";
 import PostDetail from "./components/PostDetail";
 import { getCategories } from "./api/categoryApi";
-import { getPosts, createPost, updatePost, deletePost } from "./api/postApi";
+import {
+  getPosts,
+  getMyFeed,
+  createPost,
+  updatePost,
+  deletePost,
+} from "./api/postApi";
+import {
+  getMySubscriptions,
+  subscribeCategory,
+  unsubscribeCategory,
+} from "./api/subscriptionApi";
 import "./App.css";
 import AuthForm from "./components/AuthForm";
 import { TOKEN_KEY, USER_KEY, getErrorMessage } from "./api/client";
@@ -21,20 +32,27 @@ const loadSavedUser = () => {
 
 function App() {
   const [categories, setCategories] = useState([]);
-  const [posts, setPosts] = useState([]); // mockPosts 대신 빈 배열로 시작
-  const [loading, setLoading] = useState(false); // 불러오는 중 여부
-  const [error, setError] = useState(""); // 불러오기 실패 메시지
+  const [posts, setPosts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
+  const [isFeedMode, setIsFeedMode] = useState(false);
   const [keyword, setKeyword] = useState("");
-  const [sort, setSort] = useState("latest"); // 'latest' | 'deadline'
+  const [sort, setSort] = useState("latest");
   const [formMode, setFormMode] = useState(null);
   const [selectedPostId, setSelectedPostId] = useState(null);
-  const [user, setUser] = useState(loadSavedUser); // 로그인한 사용자 (없으면 null)
-  const [authMode, setAuthMode] = useState(null); // null | 'login' | 'signup'
+  const [user, setUser] = useState(loadSavedUser);
+  const [authMode, setAuthMode] = useState(null);
+  const [subscribedCategoryIds, setSubscribedCategoryIds] = useState([]);
+  const [subscribing, setSubscribing] = useState(false);
 
-  // 토큰 만료 등으로 401이 오면(1단계 인터셉터가 보내는 이벤트) 로그아웃 상태로
+  // 토큰 만료 등으로 401이 오면 로그아웃 상태로 전환
   useEffect(() => {
-    const handleForcedLogout = () => setUser(null);
+    const handleForcedLogout = () => {
+      setUser(null);
+      setSubscribedCategoryIds([]);
+      setIsFeedMode(false);
+    };
     window.addEventListener("auth:logout", handleForcedLogout);
     return () => window.removeEventListener("auth:logout", handleForcedLogout);
   }, []);
@@ -64,50 +82,107 @@ function App() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setUser(null);
+    setSubscribedCategoryIds([]);
+    setIsFeedMode(false);
     setFormMode(null);
   };
 
   // 카테고리 불러오기 (처음 한 번)
   useEffect(() => {
     getCategories()
-      .then(setCategories)
-      .catch((err) => console.error(err));
+        .then(setCategories)
+        .catch((err) => console.error(err));
   }, []);
 
-  // 게시글 목록 불러오기 (서버에서 검색 조건으로 걸러서 받음)
+  // 로그인 시 내 구독 카테고리 ID 목록 불러오기
+  useEffect(() => {
+    if (!user) {
+      setSubscribedCategoryIds([]);
+      return;
+    }
+    getMySubscriptions()
+        .then(setSubscribedCategoryIds)
+        .catch((err) => console.error(err));
+  }, [user]);
+
+  // 카테고리 구독 / 구독 취소 토글
+  const handleToggleSubscribe = async (categoryId) => {
+    if (!user) {
+      alert("로그인이 필요합니다.");
+      openAuth("login");
+      return;
+    }
+    if (subscribing) return;
+
+    const isSubscribed = subscribedCategoryIds.includes(categoryId);
+    setSubscribing(true);
+    try {
+      if (isSubscribed) {
+        await unsubscribeCategory(categoryId);
+        setSubscribedCategoryIds((prev) =>
+            prev.filter((id) => id !== categoryId)
+        );
+      } else {
+        await subscribeCategory(categoryId);
+        setSubscribedCategoryIds((prev) => [...prev, categoryId]);
+      }
+    } catch (err) {
+      alert(getErrorMessage(err, "구독 처리에 실패했습니다."));
+    } finally {
+      setSubscribing(false);
+    }
+  };
+
+  // 게시글 목록 불러오기 (내 피드 모드 / 일반 목록 모드)
   const loadPosts = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await getPosts(
-        {
+      if (isFeedMode) {
+        const data = await getMyFeed();
+        setPosts(data);
+      } else {
+        const data = await getPosts({
           categoryId: selectedCategoryId,
           keyword,
           sort,
-        },
-        [selectedCategoryId, keyword, sort],
-      );
-      setPosts(data);
+        });
+        setPosts(data);
+      }
     } catch (err) {
       setError(getErrorMessage(err, "게시글을 불러오지 못했습니다."));
     } finally {
       setLoading(false);
     }
-  }, [selectedCategoryId, keyword,sort]);
+  }, [isFeedMode, selectedCategoryId, keyword, sort]);
 
-  // 카테고리나 검색어가 바뀔 때마다 다시 불러오기
   useEffect(() => {
     loadPosts();
   }, [loadPosts]);
 
   // 카테고리 선택
   const handleSelectCategory = (categoryId) => {
+    setIsFeedMode(false);
     setSelectedCategoryId(categoryId);
     setSelectedPostId(null);
   };
 
+  // 내 피드 탭 선택
+  const handleSelectFeed = () => {
+    if (!user) {
+      alert("로그인이 필요합니다.");
+      openAuth("login");
+      return;
+    }
+    setIsFeedMode(true);
+    setSelectedCategoryId(null);
+    setSelectedPostId(null);
+    setFormMode(null);
+  };
+
   // 검색
   const handleSearch = (value) => {
+    setIsFeedMode(false);
     setKeyword(value);
     setSelectedPostId(null);
   };
@@ -118,7 +193,7 @@ function App() {
       await createPost(postData);
       alert("게시글이 등록되었습니다.");
       setFormMode(null);
-      await loadPosts(); // 서버에서 목록 다시 불러오기
+      await loadPosts();
     } catch (err) {
       alert(getErrorMessage(err, "게시글 등록에 실패했습니다."));
     }
@@ -152,109 +227,151 @@ function App() {
   };
 
   const selectedPost = posts.find((post) => post.id === selectedPostId);
+  const selectedCategory = categories.find(
+      (cat) => cat.categoryId === selectedCategoryId
+  );
+  const isCurrentCategorySubscribed =
+      selectedCategory &&
+      subscribedCategoryIds.includes(selectedCategory.categoryId);
 
-  // 목록 영역: 로딩 중 / 에러 / 목록
   const renderList = () => {
     if (loading) {
       return (
-        <div className="placeholder-box">
-          <p>게시글을 불러오는 중입니다…</p>
-        </div>
+          <div className="placeholder-box">
+            <p>게시글을 불러오는 중입니다…</p>
+          </div>
       );
     }
     if (error) {
       return (
-        <div className="placeholder-box">
-          <p>{error}</p>
-        </div>
+          <div className="placeholder-box">
+            <p>{error}</p>
+          </div>
+      );
+    }
+    if (isFeedMode && subscribedCategoryIds.length === 0) {
+      return (
+          <div className="placeholder-box">
+            <p>아직 구독 중인 카테고리가 없습니다.</p>
+            <p className="sub-text">
+              관심 있는 카테고리를 선택해 구독 버튼을 눌러보세요!
+            </p>
+          </div>
       );
     }
     return (
-      <PostList
-        posts={posts}
-        categories={categories}
-        onSelectPost={setSelectedPostId}
-      />
+        <PostList
+            posts={posts}
+            categories={categories}
+            onSelectPost={setSelectedPostId}
+        />
     );
   };
 
   return (
-    <div className="app-container">
-      <BoardHeader
-        categories={categories}
-        selectedCategoryId={selectedCategoryId}
-        onSelectCategory={handleSelectCategory}
-        keyword={keyword}
-        onSearch={handleSearch}
-        user={user}
-        onLogin={() => openAuth("login")}
-        onSignup={() => openAuth("signup")}
-        onLogout={handleLogout}
-      />
+      <div className="app-container">
+        <BoardHeader
+            categories={categories}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategory={handleSelectCategory}
+            isFeedMode={isFeedMode}
+            onSelectFeed={handleSelectFeed}
+            keyword={keyword}
+            onSearch={handleSearch}
+            user={user}
+            onLogin={() => openAuth("login")}
+            onSignup={() => openAuth("signup")}
+            onLogout={handleLogout}
+        />
 
-      <main className="board-content">
-        {authMode ? (
-          <AuthForm
-            mode={authMode}
-            onSuccess={handleAuthSuccess}
-            onSwitchMode={() =>
-              setAuthMode(authMode === "login" ? "signup" : "login")
-            }
-            onCancel={() => setAuthMode(null)}
-          />
-        ) : (
-          <>
-            <div className="board-top">
-              {!formMode && !selectedPostId && (
-                <select
-                  className="sort-select"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                  aria-label="정렬 기준"
-                >
-                  <option value="latest">최신순</option>
-                  <option value="deadline">마감 임박순</option>
-                </select>
-              )}
-
-              {user && !formMode && !selectedPostId && (
-                <button
-                  type="button"
-                  className="post-create-button"
-                  onClick={() => setFormMode("create")}
-                >
-                  게시글 등록
-                </button>
-              )}
-            </div>
-
-            {formMode && (
-              <PostForm
-                post={formMode === "edit" ? selectedPost : null}
-                categories={categories}
-                onSubmit={
-                  formMode === "edit" ? handleUpdatePost : handleCreatePost
-                }
-                onCancel={() => setFormMode(null)}
+        <main className="board-content">
+          {authMode ? (
+              <AuthForm
+                  mode={authMode}
+                  onSuccess={handleAuthSuccess}
+                  onSwitchMode={() =>
+                      setAuthMode(authMode === "login" ? "signup" : "login")
+                  }
+                  onCancel={() => setAuthMode(null)}
               />
-            )}
+          ) : (
+              <>
+                <div className="board-top">
+                  {!formMode && !selectedPostId && (
+                      <div className="board-top-left">
+                        {isFeedMode ? (
+                            <span className="feed-badge">
+                      구독 중인 카테고리 {subscribedCategoryIds.length}개 · 최신순
+                    </span>
+                        ) : (
+                            <select
+                                className="sort-select"
+                                value={sort}
+                                onChange={(e) => setSort(e.target.value)}
+                                aria-label="정렬 기준"
+                            >
+                              <option value="latest">최신순</option>
+                              <option value="deadline">마감 임박순</option>
+                            </select>
+                        )}
 
-            {!formMode && selectedPostId && (
-              <PostDetail
-                post={selectedPost}
-                categories={categories}
-                canEdit={Boolean(user)}
-                onBack={() => setSelectedPostId(null)}
-                onEdit={() => setFormMode('edit')}
-                onDelete={handleDeletePost}
-              />
-            )}
+                        {!isFeedMode && selectedCategory && (
+                            <button
+                                type="button"
+                                className={`subscribe-btn ${
+                                    isCurrentCategorySubscribed ? "subscribed" : ""
+                                }`}
+                                onClick={() =>
+                                    handleToggleSubscribe(selectedCategory.categoryId)
+                                }
+                                disabled={subscribing}
+                            >
+                              {isCurrentCategorySubscribed
+                                  ? `✓ ${selectedCategory.name} 구독중`
+                                  : `+ ${selectedCategory.name} 구독`}
+                            </button>
+                        )}
+                      </div>
+                  )}
 
-            {!formMode && !selectedPostId && renderList()}
-          </>
-        )}
-      </main>
-    </div>
+                  {user && !formMode && !selectedPostId && (
+                      <button
+                          type="button"
+                          className="post-create-button"
+                          onClick={() => setFormMode("create")}
+                      >
+                        게시글 등록
+                      </button>
+                  )}
+                </div>
+
+                {formMode && (
+                    <PostForm
+                        post={formMode === "edit" ? selectedPost : null}
+                        categories={categories}
+                        onSubmit={
+                          formMode === "edit" ? handleUpdatePost : handleCreatePost
+                        }
+                        onCancel={() => setFormMode(null)}
+                    />
+                )}
+
+                {!formMode && selectedPostId && (
+                    <PostDetail
+                        post={selectedPost}
+                        categories={categories}
+                        canEdit={Boolean(user)}
+                        onBack={() => setSelectedPostId(null)}
+                        onEdit={() => setFormMode("edit")}
+                        onDelete={handleDeletePost}
+                    />
+                )}
+
+                {!formMode && !selectedPostId && renderList()}
+              </>
+          )}
+        </main>
+      </div>
   );
 }
 

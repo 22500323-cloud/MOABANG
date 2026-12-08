@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -42,7 +43,10 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-
+    @GetMapping("/feed")
+    public ResponseEntity<List<PostResponse>> getMyFeed(Authentication authentication) {
+        return ResponseEntity.ok(postService.getMyFeed(authentication.getName()));
+    }
 
     @GetMapping("/{id}")
     public ResponseEntity<PostResponse> getPost(@PathVariable Long id) {
