@@ -2,7 +2,13 @@ import { formatDate } from './PostList';
 import './Post.css';
 
 // 게시글 상세 화면
-export default function PostDetail({ post, categories, onBack, onEdit, onDelete }) {
+export default function PostDetail({
+  post,
+  categories,
+  onBack,
+  onEdit,
+  onDelete,
+}) {
   if (!post) {
     return (
       <div className="placeholder-box">
@@ -24,13 +30,23 @@ export default function PostDetail({ post, categories, onBack, onEdit, onDelete 
         ← 목록으로
       </button>
 
-      {categoryName && <span className="post-badge">{categoryName}</span>}
+      {categoryName && (
+        <span className="post-badge">{categoryName}</span>
+      )}
 
       <h2 className="post-detail-title">{post.title}</h2>
 
       <span className="post-meta">
         작성일 {formatDate(post.createdAt)}
       </span>
+
+      {post.imagePath && (
+        <img
+          className="post-detail-image"
+          src={post.imagePath}
+          alt={post.title}
+        />
+      )}
 
       <p className="post-detail-content">{post.content}</p>
 
