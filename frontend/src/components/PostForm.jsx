@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import client from '../api/client';
 import './Post.css';
 
 export default function PostForm({ post, categories, onSubmit, onCancel }) {
@@ -26,19 +27,18 @@ export default function PostForm({ post, categories, onSubmit, onCancel }) {
     setError('');
 
     try {
-      const response = await fetch('/api/files/images', {
-        method: 'POST',
-        body: formData,
+      const response = await client.post('/api/files/images', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
 
-      if (!response.ok) {
-        throw new Error('이미지 업로드에 실패했습니다.');
-      }
-
-      const data = await response.json();
-      setImageUrl(data.imageUrl);
+      setImageUrl(response.data.imageUrl);
     } catch (error) {
-      setError(error.message);
+      setError(
+        error.response?.data?.message ||
+          '이미지 업로드에 실패했습니다.'
+      );
     } finally {
       setUploading(false);
     }
