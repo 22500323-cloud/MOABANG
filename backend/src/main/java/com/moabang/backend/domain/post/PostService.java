@@ -4,12 +4,22 @@ import com.moabang.backend.domain.category.Category;
 import com.moabang.backend.domain.category.CategoryRepository;
 import com.moabang.backend.domain.post.dto.PostRequest;
 import com.moabang.backend.domain.post.dto.PostResponse;
+import com.moabang.backend.domain.post.dto.PostSearchRequest;
+import com.moabang.backend.domain.subscription.Subscription;
+import com.moabang.backend.domain.subscription.SubscriptionRepository;
+import com.moabang.backend.domain.user.User;
+import com.moabang.backend.domain.user.UserRepository;
 import com.moabang.backend.global.exception.CustomException;
 import com.moabang.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -19,6 +29,8 @@ public class PostService {
 
     private final PostRepository postRepository;
     private final CategoryRepository categoryRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final UserRepository userRepository;
 
     // 게시글 등록
     public Long createPost(PostRequest request) {
@@ -78,19 +90,87 @@ public class PostService {
         return new PostResponse(post);
     }
 
-    // 제목 검색
     @Transactional(readOnly = true)
-    public List<PostResponse> getPosts(String keyword) {
-        List<Post> posts;
+    public List<PostResponse> getPosts(PostSearchRequest request) {
+        LocalDateTime createdFrom = startOfDay(request.getCreatedForm());
+        LocalDateTime deadlineFrom = startOfDay(request.getDeadlineForm());
+        LocalDateTime deadlineTo = startOfNextDay(request.getDeadlineTo());
 
-        if (keyword == null || keyword.isBlank()) {
-            posts = postRepository.findAll();
-        } else {
-            posts = postRepository.findByTitleContaining(keyword);
+        if (isReversed(deadlineFrom, deadlineTo)) {
+            throw new CustomException(ErrorCode.INVALID_INPUT);
         }
 
+        String keyword = (request.getKeyword() == null || request.getKeyword().isBlank())
+                ? null
+                : request.getKeyword().trim();
+        List<Post> posts = postRepository.search(
+                request.getCategoryId(), keyword,
+                createdFrom, deadlineFrom, deadlineTo,
+                toSort(request.getSort())
+        );
+        if ("deadline".equalsIgnoreCase(request.getSort())) {
+            LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+            posts = posts.stream()
+                    .sorted(deadlineOrder(now))
+                    .toList();
+        }
         return posts.stream()
                 .map(PostResponse::new)
                 .toList();
+    }
+
+    // 내 맞춤 피드 조회 (구독 중인 카테고리 게시글)
+    @Transactional(readOnly = true)
+    public List<PostResponse> getMyFeed(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        List<Category> subscribedCategories = subscriptionRepository.findAllByUser(user).stream()
+                .map(Subscription::getCategory)
+                .toList();
+
+        if (subscribedCategories.isEmpty()) {
+            return List.of();
+        }
+
+        return postRepository.findByCategoryInOrderByCreatedAtDescIdDesc(subscribedCategories).stream()
+                .map(PostResponse::new)
+                .toList();
+    }
+
+    private LocalDateTime startOfDay(LocalDate date) {
+        return date == null ? null : date.atStartOfDay();
+    }
+
+    private LocalDateTime startOfNextDay(LocalDate date) {
+        return date == null ? null : date.plusDays(1).atStartOfDay();
+    }
+
+    private boolean isReversed(LocalDateTime from, LocalDateTime to) {
+        return from != null && to != null && !from.isBefore(to);
+    }
+
+    private Sort toSort(String sort) {
+        if ("deadline".equalsIgnoreCase(sort)) {
+            return Sort.by(Sort.Order.asc("deadline").nullsLast(), Sort.Order.desc("id"));
+        }
+        return Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    }
+
+    private int deadlineGroup(Post post, LocalDateTime now) {
+        if (post.getDeadline() == null) return 1;
+        if (Boolean.TRUE.equals(post.getStatus()) || post.getDeadline().isBefore(now)) return 2;
+        return 0;
+    }
+
+    private Comparator<Post> deadlineOrder(LocalDateTime now) {
+        return (a, b) -> {
+            int groupA = deadlineGroup(a, now);
+            int groupB = deadlineGroup(b, now);
+            if (groupA != groupB) return Integer.compare(groupA, groupB);
+            if (groupA == 0) return a.getDeadline().compareTo(b.getDeadline());
+            if (groupA == 2) return b.getDeadline().compareTo(a.getDeadline());
+            return b.getCreatedAt().compareTo(a.getCreatedAt());
+        };
     }
 }
